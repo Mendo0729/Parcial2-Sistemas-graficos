@@ -1,29 +1,42 @@
 # Parcial 02 - Sistemas Gráficos
 
-Problema 3: aplicar la textura de madera al toroide utilizando el código Three.js suministrado.
+**Problema asignado:** 3  
+**Identificación:** últimos cuatro dígitos 1302  
+**Objeto:** un único Torus (toroide)  
+**Requisito:** aplicar textura de madera.
 
-## Ejecutar
+## Qué contiene esta versión
 
-Requiere Node.js 18 o superior.
+- La escena contiene únicamente un toroide. No se crean esfera ni plano.
+- La textura de madera se genera localmente mediante `CanvasTexture`.
+- Se utiliza un mapa de relieve para resaltar las vetas.
+- La interfaz permite modificar rugosidad, relieve y repetición de la textura.
+- Se incluyen tres vistas y una función para preparar un PDF con tres capturas del render.
 
-```sh
-npm ci
+## Ejecutar en Windows
+
+1. Instalar Node.js LTS.
+2. Descomprimir el proyecto y abrir la carpeta en Visual Studio Code.
+3. Abrir una terminal en la carpeta donde está `package.json`.
+4. Ejecutar:
+
+```powershell
+npm install
 npm run dev
 ```
 
-Abrir la URL de Vite indicada en la terminal. La esfera y el plano mantienen el material de vidrio original; el toroide utiliza un material físico independiente con los mapas de color, normales, rugosidad y oclusión de la textura door.
+5. Abrir la dirección local que muestra Vite, normalmente `http://localhost:5173`.
 
-## Evidencias
+## Generar las evidencias
 
-1. Esperar a que aparezca el entorno HDR y la madera.
-2. En el panel **Vistas y evidencias**, usar las vistas general, frontal y oblicua. Se puede desactivar la animación para realizar capturas manuales.
-3. Para generar las tres capturas reales del canvas, seleccionar **Preparar PDF (3 capturas)**. En la nueva pestaña, completar los datos de identificación, pulsar **Imprimir / guardar PDF** y elegir Guardar como PDF. Desactivar encabezados y pies de página del navegador.
-4. Guardar el PDF por separado del archivo ZIP del proyecto.
+En el panel de controles, abrir **Vistas y evidencias** y pulsar **Generar PDF (3 capturas)**. En la pestaña nueva, seleccionar **Imprimir / guardar PDF** y elegir **Guardar como PDF**.
 
-## Compilación
+Las tres páginas muestran el mismo y único toroide desde vistas general, frontal y oblicua.
 
-```sh
+## Validar compilación
+
+```powershell
 npm run build
 ```
 
-No incluir node_modules ni dist en el ZIP de entrega.
+No es necesario instalar Blender ni descargar texturas externas para ejecutar esta versión.
