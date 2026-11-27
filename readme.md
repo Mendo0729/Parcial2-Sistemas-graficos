@@ -3,20 +3,21 @@
 **Problema asignado:** 3  
 **Identificación:** últimos cuatro dígitos 1302  
 **Objeto:** un único Torus (toroide)  
-**Requisito:** aplicar textura de madera.
+**Requisito:** textura de madera.
 
-## Qué contiene esta versión
+## Cambios realizados
 
-- La escena contiene únicamente un toroide. No se crean esfera ni plano.
-- La textura de madera se genera localmente mediante `CanvasTexture`.
-- Se utiliza un mapa de relieve para resaltar las vetas.
-- La interfaz permite modificar rugosidad, relieve y repetición de la textura.
-- Se incluyen tres vistas y una función para preparar un PDF con tres capturas del render.
+- Se conserva el proyecto Three.js original y su estructura.
+- Se conserva el fondo HDR original `static/textures/environmentMap/2k.hdr`, usado como fondo y entorno de iluminación/reflexión.
+- Se conserva el resto de las texturas y recursos originales del proyecto.
+- Se elimina la esfera y el plano; el único objeto geométrico visible es el Torus.
+- El Torus utiliza los mapas originales de madera: color, normales, rugosidad, oclusión ambiental y relieve.
+- Se incluyen controles para el acabado de madera y tres vistas para las evidencias.
 
 ## Ejecutar en Windows
 
 1. Instalar Node.js LTS.
-2. Descomprimir el proyecto y abrir la carpeta en Visual Studio Code.
+2. Descomprimir el ZIP y abrir la carpeta del proyecto en Visual Studio Code.
 3. Abrir una terminal en la carpeta donde está `package.json`.
 4. Ejecutar:
 
@@ -27,16 +28,14 @@ npm run dev
 
 5. Abrir la dirección local que muestra Vite, normalmente `http://localhost:5173`.
 
-## Generar las evidencias
+## Generar evidencias
 
-En el panel de controles, abrir **Vistas y evidencias** y pulsar **Generar PDF (3 capturas)**. En la pestaña nueva, seleccionar **Imprimir / guardar PDF** y elegir **Guardar como PDF**.
+En el panel **Vistas y evidencias**, seleccionar **Generar PDF (3 capturas)**. En la pestaña nueva, elegir **Imprimir / guardar PDF** y después **Guardar como PDF**.
 
-Las tres páginas muestran el mismo y único toroide desde vistas general, frontal y oblicua.
+Las tres capturas muestran el mismo Torus con la textura de madera y el fondo HDR original.
 
-## Validar compilación
+## Compilar
 
 ```powershell
 npm run build
 ```
-
-No es necesario instalar Blender ni descargar texturas externas para ejecutar esta versión.
