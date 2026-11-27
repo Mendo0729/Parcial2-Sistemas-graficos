@@ -1,212 +1,258 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import GUI from 'lil-gui'
-import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js'
 
 /**
- * Debug
+ * Parcial 02 - Problema 3
+ * Un único objeto: TORUS con textura de madera.
+ * La textura se genera localmente con CanvasTexture, sin depender de archivos externos.
  */
-const gui = new GUI()
 
-/**
- * Base
- */
-// Canvas
 const canvas = document.querySelector('canvas.webgl')
-
-// Scene
 const scene = new THREE.Scene()
+scene.background = new THREE.Color('#171c24')
 
 /**
- * Textures
+ * Textura procedural de madera.
  */
-const textureLoader = new THREE.TextureLoader()
+function createWoodTextures() {
+    const width = 1024
+    const height = 512
 
-const doorColorTexture = textureLoader.load('./textures/door/color.jpg')
-const doorAlphaTexture = textureLoader.load('./textures/door/alpha.jpg')
-const doorAmbientOcclusionTexture = textureLoader.load('./textures/door/ambientOcclusion.jpg')
-const doorHeightTexture = textureLoader.load('./textures/door/height.jpg')
-const doorNormalTexture = textureLoader.load('./textures/door/normal.jpg')
-const doorMetalnessTexture = textureLoader.load('./textures/door/metalness.jpg')
-const doorRoughnessTexture = textureLoader.load('./textures/door/roughness.jpg')
-const matcapTexture = textureLoader.load('./textures/matcaps/8.png')
-const gradientTexture = textureLoader.load('./textures/gradients/5.jpg')
+    const colorCanvas = document.createElement('canvas')
+    colorCanvas.width = width
+    colorCanvas.height = height
+    const ctx = colorCanvas.getContext('2d')
 
-doorColorTexture.colorSpace = THREE.SRGBColorSpace
-matcapTexture.colorSpace = THREE.SRGBColorSpace
+    const base = ctx.createLinearGradient(0, 0, 0, height)
+    base.addColorStop(0, '#5d321d')
+    base.addColorStop(0.18, '#a76535')
+    base.addColorStop(0.42, '#c1844d')
+    base.addColorStop(0.68, '#8a4d29')
+    base.addColorStop(1, '#4e2b1b')
+    ctx.fillStyle = base
+    ctx.fillRect(0, 0, width, height)
 
+    // Vetas largas, con variaciones orgánicas.
+    for (let i = 0; i < 190; i++) {
+        const y = Math.random() * height
+        const amplitude = 1 + Math.random() * 8
+        const frequency = 0.004 + Math.random() * 0.018
+        ctx.beginPath()
+        for (let x = 0; x <= width; x += 8) {
+            const wave = Math.sin(x * frequency + i) * amplitude
+            const fine = Math.sin(x * 0.075 + i * 2) * 1.2
+            const py = y + wave + fine
+            if (x === 0) ctx.moveTo(x, py)
+            else ctx.lineTo(x, py)
+        }
+        const alpha = 0.08 + Math.random() * 0.2
+        ctx.strokeStyle = Math.random() > 0.48
+            ? 'rgba( fifty,  twenty,  ten, 0.1)'.replace(' fifty,  twenty,  ten', '70, 32, 15')
+            : 'rgba(255, 196, 125, 0.18)'
+        ctx.globalAlpha = alpha
+        ctx.lineWidth = 0.4 + Math.random() * 2.2
+        ctx.stroke()
+    }
+    ctx.globalAlpha = 1
 
+    // Nudos discretos para dar apariencia de madera natural.
+    for (let i = 0; i < 8; i++) {
+        const x = 60 + Math.random() * (width - 120)
+        const y = 35 + Math.random() * (height - 70)
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.scale(1.8, 0.55)
+        for (let ring = 0; ring < 5; ring++) {
+            ctx.beginPath()
+            ctx.ellipse(0, 0, 5 + ring * 5, 3 + ring * 3, 0, 0, Math.PI * 2)
+            ctx.strokeStyle = ring % 2 ? 'rgba(70,35,18,0.22)' : 'rgba(238,174,111,0.22)'
+            ctx.lineWidth = 1.5
+            ctx.stroke()
+        }
+        ctx.restore()
+    }
+
+    const bumpCanvas = document.createElement('canvas')
+    bumpCanvas.width = width
+    bumpCanvas.height = height
+    const bumpCtx = bumpCanvas.getContext('2d')
+    bumpCtx.fillStyle = '#808080'
+    bumpCtx.fillRect(0, 0, width, height)
+    for (let i = 0; i < 240; i++) {
+        const y = Math.random() * height
+        bumpCtx.beginPath()
+        bumpCtx.moveTo(0, y)
+        for (let x = 0; x <= width; x += 10) {
+            bumpCtx.lineTo(x, y + Math.sin(x * 0.012 + i) * (1 + Math.random() * 3))
+        }
+        bumpCtx.strokeStyle = i % 2 ? 'rgba(25,25,25,0.22)' : 'rgba(245,245,245,0.2)'
+        bumpCtx.lineWidth = 0.5 + Math.random() * 1.4
+        bumpCtx.stroke()
+    }
+
+    const colorTexture = new THREE.CanvasTexture(colorCanvas)
+    colorTexture.colorSpace = THREE.SRGBColorSpace
+    colorTexture.wrapS = THREE.RepeatWrapping
+    colorTexture.wrapT = THREE.RepeatWrapping
+    colorTexture.repeat.set(2, 1)
+    colorTexture.anisotropy = 8
+
+    const bumpTexture = new THREE.CanvasTexture(bumpCanvas)
+    bumpTexture.wrapS = THREE.RepeatWrapping
+    bumpTexture.wrapT = THREE.RepeatWrapping
+    bumpTexture.repeat.set(2, 1)
+    bumpTexture.anisotropy = 8
+
+    return { colorTexture, bumpTexture }
+}
+
+const { colorTexture, bumpTexture } = createWoodTextures()
 
 /**
- * Environment map
+ * Material de madera.
  */
-const rgbeLoader = new RGBELoader()
-rgbeLoader.load('./textures/environmentMap/2k.hdr', (environmentMap) =>
-{
-    environmentMap.mapping = THREE.EquirectangularReflectionMapping
-
-    scene.background = environmentMap
-    scene.environment = environmentMap
+const woodMaterial = new THREE.MeshStandardMaterial({
+    map: colorTexture,
+    bumpMap: bumpTexture,
+    bumpScale: 0.035,
+    roughness: 0.72,
+    metalness: 0.0
 })
-
 
 /**
- * MeshPhysicalMaterial
+ * ÚNICO objeto 3D del parcial: TORUS.
  */
-// Base material
-const material = new THREE.MeshPhysicalMaterial()
-material.metalness = 0
-material.roughness = 0.15
-
-
-gui.add(material, 'metalness').min(0).max(1).step(0.0001)
-gui.add(material, 'roughness').min(0).max(1).step(0.0001)
-
-
-material.transmission = 1
-material.ior = 1.5
-material.thickness = 0.5
-
-gui.add(material, 'transmission').min(0).max(1).step(0.0001)
-gui.add(material, 'ior').min(1).max(10).step(0.0001)
-gui.add(material, 'thickness').min(0).max(1).step(0.0001)
-
-// Material independiente: madera únicamente para el toroide.
-const woodMaterial = new THREE.MeshPhysicalMaterial({
-    map: doorColorTexture,
-    normalMap: doorNormalTexture,
-    roughnessMap: doorRoughnessTexture,
-    aoMap: doorAmbientOcclusionTexture,
-    metalness: 0,
-    roughness: 0.75,
-    transmission: 0,
-    clearcoat: 0.15,
-    clearcoatRoughness: 0.45
-})
-woodMaterial.normalScale.set(0.65, 0.65)
-const woodFolder = gui.addFolder('Torus - madera')
-woodFolder.add(woodMaterial, 'roughness', 0, 1, 0.01).name('Rugosidad')
-woodFolder.add(woodMaterial, 'clearcoat', 0, 1, 0.01).name('Barniz')
-woodFolder.add(woodMaterial.normalScale, 'x', 0, 2, 0.05).name('Relieve').onChange(value => {
-    woodMaterial.normalScale.y = value
-})
-
-// Objects
-const sphere = new THREE.Mesh(
-    new THREE.SphereGeometry(0.5, 64, 64),
-    material
-)
-sphere.position.x = - 1.5
-
-const plane = new THREE.Mesh(
-    new THREE.PlaneGeometry(1, 1, 100, 100),
-    material
-)
-
 const torus = new THREE.Mesh(
-    new THREE.TorusGeometry(0.3, 0.2, 64, 128),
+    new THREE.TorusGeometry(0.9, 0.34, 64, 192),
     woodMaterial
 )
-torus.position.x = 1.5
-
-scene.add(sphere, plane, torus)
+scene.add(torus)
 
 /**
- * Sizes
+ * Iluminación (no agrega objetos geométricos adicionales).
+ */
+const ambientLight = new THREE.AmbientLight(0xffffff, 1.15)
+scene.add(ambientLight)
+
+const keyLight = new THREE.DirectionalLight(0xffe0bd, 3.0)
+keyLight.position.set(-3, 4, 5)
+scene.add(keyLight)
+
+const fillLight = new THREE.DirectionalLight(0xffffff, 1.2)
+fillLight.position.set(4, -2, 2)
+scene.add(fillLight)
+
+/**
+ * Tamaño y cámara.
  */
 const sizes = {
     width: window.innerWidth,
     height: window.innerHeight
 }
 
-window.addEventListener('resize', () =>
-{
-    // Update sizes
+const camera = new THREE.PerspectiveCamera(45, sizes.width / sizes.height, 0.1, 100)
+camera.position.set(0, 0.35, 3.7)
+scene.add(camera)
+
+const controls = new OrbitControls(camera, canvas)
+controls.enableDamping = true
+controls.target.set(0, 0, 0)
+
+/**
+ * Renderizador.
+ */
+const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    preserveDrawingBuffer: true
+})
+renderer.setSize(sizes.width, sizes.height)
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+renderer.outputColorSpace = THREE.SRGBColorSpace
+renderer.toneMapping = THREE.ACESFilmicToneMapping
+renderer.toneMappingExposure = 1.15
+
+window.addEventListener('resize', () => {
     sizes.width = window.innerWidth
     sizes.height = window.innerHeight
-
-    // Update camera
     camera.aspect = sizes.width / sizes.height
     camera.updateProjectionMatrix()
-
-    // Update renderer
     renderer.setSize(sizes.width, sizes.height)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
 })
 
 /**
- * Camera
+ * Controles de material y evidencias.
  */
-// Base camera
-const camera = new THREE.PerspectiveCamera(75, sizes.width / sizes.height, 0.1, 100)
-camera.position.set(0, 0.7, 4.6)
-scene.add(camera)
+const settings = {
+    animate: true,
+    roughness: woodMaterial.roughness,
+    bumpScale: woodMaterial.bumpScale,
+    textureRepeat: 2
+}
 
-// Controls
-const controls = new OrbitControls(camera, canvas)
-controls.enableDamping = true
-
-/**
- * Renderer
- */
-const renderer = new THREE.WebGLRenderer({
-    canvas: canvas,
-    antialias: true
+const gui = new GUI({ title: 'Parcial 02 - Torus de madera' })
+gui.add(settings, 'animate').name('Rotación')
+gui.add(settings, 'roughness', 0.2, 1, 0.01).name('Rugosidad').onChange(value => {
+    woodMaterial.roughness = value
 })
-renderer.setSize(sizes.width, sizes.height)
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+gui.add(settings, 'bumpScale', 0, 0.12, 0.001).name('Relieve').onChange(value => {
+    woodMaterial.bumpScale = value
+})
+gui.add(settings, 'textureRepeat', 1, 5, 0.1).name('Repetición textura').onChange(value => {
+    colorTexture.repeat.set(value, value / 2)
+    bumpTexture.repeat.set(value, value / 2)
+})
 
-/**
- * Vistas y evidencias: las imágenes se toman del render real de Three.js.
- */
 const views = [
-    { title: 'Vista general', position: [0, 0.7, 4.6], target: [0, 0, 0], rotation: [0.1, 0.15, 0] },
-    { title: 'Detalle frontal del toroide', position: [1.5, 0.15, 1.45], target: [1.5, 0, 0], rotation: [0, 0, 0] },
-    { title: 'Detalle oblicuo del toroide', position: [2.65, 0.75, 1.45], target: [1.5, 0, 0], rotation: [0.25, 0.25, 0] }
+    { title: 'Vista general del toroide', position: [0, 0.35, 3.7], rotation: [0.08, 0.2, 0] },
+    { title: 'Vista frontal del toroide', position: [0, 0, 2.65], rotation: [0, 0, 0] },
+    { title: 'Vista oblicua del toroide', position: [1.65, 0.7, 2.8], rotation: [0.3, 0.55, 0.08] }
 ]
-const animation = { running: true }
+
 function showView(view) {
+    torus.rotation.set(...view.rotation)
     camera.position.set(...view.position)
-    controls.target.set(...view.target)
-    camera.lookAt(controls.target)
+    controls.target.set(0, 0, 0)
+    camera.lookAt(0, 0, 0)
     controls.update()
 }
-const evidenceFolder = gui.addFolder('Vistas y evidencias')
-evidenceFolder.add(animation, 'running').name('Animación')
+
 const actions = {
     general: () => showView(views[0]),
     frontal: () => showView(views[1]),
     oblicua: () => showView(views[2]),
     pdf: captureEvidence
 }
+
+const evidenceFolder = gui.addFolder('Vistas y evidencias')
 evidenceFolder.add(actions, 'general').name('1. Vista general')
 evidenceFolder.add(actions, 'frontal').name('2. Vista frontal')
 evidenceFolder.add(actions, 'oblicua').name('3. Vista oblicua')
-evidenceFolder.add(actions, 'pdf').name('Preparar PDF (3 capturas)')
+evidenceFolder.add(actions, 'pdf').name('Generar PDF (3 capturas)')
 
 function captureEvidence() {
-    // No capturar hasta que las texturas y el HDR estén cargados.
-    if (!scene.environment || !doorColorTexture.image || !doorNormalTexture.image ||
-        !doorRoughnessTexture.image || !doorAmbientOcclusionTexture.image) {
-        window.alert('Espera a que se carguen las texturas y el entorno.')
-        return
-    }
     const report = window.open('', '_blank')
     if (!report) {
         window.alert('Permite las ventanas emergentes para generar el PDF.')
         return
     }
+
     const oldPosition = camera.position.clone()
     const oldQuaternion = camera.quaternion.clone()
+    const oldTarget = controls.target.clone()
     const oldRotation = torus.rotation.clone()
-    let images
+    const images = []
+
     try {
-        images = views.map(view => {
+        views.forEach(view => {
             torus.rotation.set(...view.rotation)
             camera.position.set(...view.position)
-            camera.lookAt(...view.target)
+            controls.target.set(0, 0, 0)
+            camera.lookAt(0, 0, 0)
             renderer.render(scene, camera)
-            return renderer.domElement.toDataURL('image/png')
+            images.push(renderer.domElement.toDataURL('image/png'))
         })
     } catch (error) {
         report.close()
@@ -216,50 +262,50 @@ function captureEvidence() {
     } finally {
         camera.position.copy(oldPosition)
         camera.quaternion.copy(oldQuaternion)
+        controls.target.copy(oldTarget)
         torus.rotation.copy(oldRotation)
+        controls.update()
         renderer.render(scene, camera)
     }
+
     report.document.open()
-    report.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Parcial 02 - Evidencias</title><style>' +
-        'body{font:16px Arial,sans-serif;color:#222;margin:24px}section{margin:0 auto 24px;max-width:1100px}h1{font-size:24px}h2{font-size:18px}img{display:block;width:100%;max-height:130mm;object-fit:contain}button{padding:10px 18px;cursor:pointer}input{font:inherit;border:0;border-bottom:1px solid #888;width:300px}@page{size:A4 landscape;margin:12mm}@media print{body{margin:0}button,.hint{display:none}section{break-after:page;margin:0}section:last-child{break-after:auto}h1{margin:0 0 3mm}h2,p{margin:2mm 0}img{max-height:130mm}input{width:250px}}' +
-        '</style></head><body><button id="print">Imprimir / guardar PDF</button><p class="hint">Completa tu nombre y cédula si corresponde; luego selecciona Guardar como PDF.</p>' +
-        images.map((src, index) => '<section><h1>Sistemas Gráficos - Parcial 02</h1>' +
-            (index === 0 ? '<p>Estudiante: <input aria-label="Estudiante"> &nbsp; Cédula: <input aria-label="Cédula"></p>' : '') +
-            '<h2>Captura ' + (index + 1) + ' de 3: ' + views[index].title + '</h2><img alt="' + views[index].title + '" src="' + src + '"><p>Problema 3 - Textura de madera aplicada al toroide.</p></section>').join('') +
-        '</body></html>')
+    report.document.write(
+        '<!doctype html><html lang="es"><head><meta charset="utf-8">' +
+        '<title>Evidencias - Parcial 02 - 1302</title><style>' +
+        'body{font:15px Arial,sans-serif;color:#222;margin:20px}' +
+        'section{max-width:1100px;margin:0 auto 24px}' +
+        'h1{font-size:22px;margin:0 0 8px}h2{font-size:17px;margin:8px 0}' +
+        'img{display:block;width:100%;max-height:130mm;object-fit:contain}' +
+        'button{padding:10px 18px;cursor:pointer}.hint{color:#555}' +
+        '@page{size:A4 landscape;margin:12mm}' +
+        '@media print{body{margin:0}button,.hint{display:none}' +
+        'section{break-after:page;margin:0}section:last-child{break-after:auto}}' +
+        '</style></head><body><button id="print">Imprimir / guardar PDF</button>' +
+        '<p class="hint">Selecciona "Guardar como PDF" en el diálogo de impresión.</p>' +
+        images.map((src, index) =>
+            '<section><h1>Universidad Tecnológica de Panamá - Sistemas Gráficos</h1>' +
+            '<h2>Parcial 02 | Problema 3 | Cédula terminación: 1302</h2>' +
+            '<h2>Captura ' + (index + 1) + ' de 3: ' + views[index].title + '</h2>' +
+            '<img alt="' + views[index].title + '" src="' + src + '">' +
+            '<p>Textura de madera aplicada al único objeto de la escena: Torus.</p></section>'
+        ).join('') +
+        '</body></html>'
+    )
     report.document.close()
     report.document.getElementById('print').addEventListener('click', () => report.print())
 }
 
 /**
- * Animate
+ * Animación.
  */
 const clock = new THREE.Clock()
-
-const tick = () =>
-{
-    const elapsedTime = clock.getElapsedTime()
-
-    // Update objects
-    if (animation.running) {
-    sphere.rotation.y = 0.1 * elapsedTime
-    plane.rotation.y = 0.1 * elapsedTime
-    torus.rotation.y = 0.1 * elapsedTime
-
-    sphere.rotation.x = - 0.15 * elapsedTime
-    plane.rotation.x = - 0.15 * elapsedTime
-    torus.rotation.x = - 0.15 * elapsedTime
-
+function tick() {
+    const delta = clock.getDelta()
+    if (settings.animate) {
+        torus.rotation.y += delta * 0.22
     }
-
-    // Update controls
     controls.update()
-
-    // Render
     renderer.render(scene, camera)
-
-    // Call tick again on the next frame
     window.requestAnimationFrame(tick)
 }
-
 tick()
