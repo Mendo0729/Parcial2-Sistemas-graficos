@@ -221,7 +221,7 @@ function captureEvidence() {
     }
     report.document.open()
     report.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Parcial 02 - Evidencias</title><style>' +
-        'body{font:16px Arial,sans-serif;color:#222;margin:24px}section{margin:0 auto 24px;max-width:1100px}h1{font-size:24px}h2{font-size:18px}img{display:block;width:100%;max-height:155mm;object-fit:contain}button{padding:10px 18px;cursor:pointer}input{font:inherit;border:0;border-bottom:1px solid #888;width:300px}@page{size:A4 landscape;margin:12mm}@media print{body{margin:0}button,.hint{display:none}section{break-after:page;margin:0}section:last-child{break-after:auto}}' +
+        'body{font:16px Arial,sans-serif;color:#222;margin:24px}section{margin:0 auto 24px;max-width:1100px}h1{font-size:24px}h2{font-size:18px}img{display:block;width:100%;max-height:130mm;object-fit:contain}button{padding:10px 18px;cursor:pointer}input{font:inherit;border:0;border-bottom:1px solid #888;width:300px}@page{size:A4 landscape;margin:12mm}@media print{body{margin:0}button,.hint{display:none}section{break-after:page;margin:0}section:last-child{break-after:auto}h1{margin:0 0 3mm}h2,p{margin:2mm 0}img{max-height:130mm}input{width:250px}}' +
         '</style></head><body><button id="print">Imprimir / guardar PDF</button><p class="hint">Completa tu nombre y cédula si corresponde; luego selecciona Guardar como PDF.</p>' +
         images.map((src, index) => '<section><h1>Sistemas Gráficos - Parcial 02</h1>' +
             (index === 0 ? '<p>Estudiante: <input aria-label="Estudiante"> &nbsp; Cédula: <input aria-label="Cédula"></p>' : '') +
