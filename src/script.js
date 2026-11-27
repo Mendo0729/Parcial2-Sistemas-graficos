@@ -48,7 +48,7 @@ function createWoodTextures() {
         }
         const alpha = 0.08 + Math.random() * 0.2
         ctx.strokeStyle = Math.random() > 0.48
-            ? 'rgba( fifty,  twenty,  ten, 0.1)'.replace(' fifty,  twenty,  ten', '70, 32, 15')
+            ? 'rgba(70, 32, 15, 0.1)'
             : 'rgba(255, 196, 125, 0.18)'
         ctx.globalAlpha = alpha
         ctx.lineWidth = 0.4 + Math.random() * 2.2
